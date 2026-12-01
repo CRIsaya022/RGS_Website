@@ -90,50 +90,37 @@ document.addEventListener('DOMContentLoaded', function() {
 // ===== ANIMATED COUNTERS =====
 function animateCounters() {
     const counters = document.querySelectorAll('[data-target]');
-    
+    const duration = 800; // 0.8 seconds, the same on every device
+
     counters.forEach(counter => {
         const target = parseInt(counter.getAttribute('data-target'));
         const prefix = counter.getAttribute('data-prefix') || '';
         const suffix = counter.getAttribute('data-suffix') || '';
         const format = counter.getAttribute('data-format') || '';
-        const duration = 2000; // 2 seconds
-        const increment = target / (duration / 16); // 60fps
-        let current = 0;
-        
-        const updateCounter = () => {
-            if (current < target) {
-                current += increment;
-                let displayValue = Math.floor(current);
-                
-                // Format currency values
-                if (format === 'currency') {
-                    if (displayValue >= 1000000) {
-                        displayValue = (displayValue / 1000000).toFixed(2) + 'M';
-                    } else if (displayValue >= 1000) {
-                        displayValue = (displayValue / 1000).toFixed(0) + 'K';
-                    }
-                    counter.textContent = prefix + displayValue;
-                } else {
-                    counter.textContent = prefix + displayValue + suffix;
+        const startTime = performance.now();
+
+        const render = (value) => {
+            if (format === 'currency') {
+                let displayValue = value;
+                if (value >= 1000000) {
+                    displayValue = (value / 1000000).toFixed(2) + 'M';
+                } else if (value >= 1000) {
+                    displayValue = (value / 1000).toFixed(0) + 'K';
                 }
-                
-                requestAnimationFrame(updateCounter);
+                counter.textContent = prefix + displayValue;
             } else {
-                // Final value
-                let finalValue = target;
-                if (format === 'currency') {
-                    if (finalValue >= 1000000) {
-                        finalValue = (finalValue / 1000000).toFixed(2) + 'M';
-                    } else if (finalValue >= 1000) {
-                        finalValue = (finalValue / 1000).toFixed(0) + 'K';
-                    }
-                    counter.textContent = prefix + finalValue;
-                } else {
-                    counter.textContent = prefix + finalValue + suffix;
-                }
+                counter.textContent = prefix + value + suffix;
             }
         };
-        
+
+        const updateCounter = () => {
+            const progress = Math.min((performance.now() - startTime) / duration, 1);
+            render(progress < 1 ? Math.floor(target * progress) : target);
+            if (progress < 1) {
+                requestAnimationFrame(updateCounter);
+            }
+        };
+
         updateCounter();
     });
 }
@@ -144,7 +131,7 @@ const observerOptions = {
     rootMargin: '0px 0px -50px 0px'
 };
 
-const observer = new IntersectionObserver(function(entries) {
+function revealEntries(entries) {
     entries.forEach(entry => {
         if (entry.isIntersecting) {
             // Animate counters when they come into view
@@ -157,14 +144,31 @@ const observer = new IntersectionObserver(function(entries) {
             // Add fade-in animation to sections
             entry.target.style.opacity = '1';
             entry.target.style.transform = 'translateY(0)';
+
+            // Student stories reveal once, then hand back to the stylesheet
+            // so the card's own hover effect keeps working
+            if (entry.target.classList.contains('student-story')) {
+                const story = entry.target;
+                storyObserver.unobserve(story);
+                setTimeout(() => {
+                    story.style.transform = '';
+                    story.style.transition = '';
+                }, 650);
+            }
         }
     });
-}, observerOptions);
+}
+
+const observer = new IntersectionObserver(revealEntries, observerOptions);
+
+// Student stories appear as soon as any part of the card enters the screen
+const storyObserver = new IntersectionObserver(revealEntries, { threshold: 0 });
 
 // Observe sections for animations
 document.addEventListener('DOMContentLoaded', function() {
-    const sections = document.querySelectorAll('section');
-    const animatedElements = document.querySelectorAll('.hero-stats, .impact-grid, .program-grid, .scholar-grid, .team-grid, .achievement-stats, .about-main-content, .programs-grid, .founders-grid, .contact-content, .student-stories');
+    // Each student story is revealed on its own: the full list is far taller
+    // than the screen, so observing it as one block left it blank on first load
+    const animatedElements = document.querySelectorAll('.hero-stats, .impact-grid, .program-grid, .scholar-grid, .team-grid, .achievement-stats, .about-main-content, .programs-grid, .founders-grid, .contact-content, .student-story');
     
     // Set initial state for animated elements
     animatedElements.forEach(element => {
@@ -175,7 +179,8 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Observe elements
     animatedElements.forEach(element => {
-        observer.observe(element);
+        const isStory = element.classList.contains('student-story');
+        (isStory ? storyObserver : observer).observe(element);
     });
 });
 
