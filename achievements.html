@@ -70,7 +70,11 @@
             </div>
             
             <!-- Summary Stats -->
-            <div class="achievement-stats">
+            <div class="achievement-stats with-globe">
+                <!-- Decorative rotating globe marking where scholars study (js/globe.js) -->
+                <div class="stats-globe" data-labels="true" aria-hidden="true">
+                    <canvas></canvas>
+                </div>
                 <div class="stat-item">
                     <div class="stat-number" data-target="7">0</div>
                     <div class="stat-label">Total Acceptances</div>
@@ -230,5 +234,7 @@
 
     <!-- Custom JavaScript -->
     <script src="js/script.js"></script>
+    <script src="js/globe-land.js"></script>
+    <script src="js/globe.js"></script>
 </body>
 </html>
